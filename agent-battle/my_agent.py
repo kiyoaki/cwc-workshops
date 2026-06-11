@@ -85,16 +85,38 @@ MCP_MINECRAFT_WIKI = {
 
 AGENT: dict[str, Any] = dict(
 
-    model = "claude-sonnet-4-6",     # try: claude-haiku-4-5, claude-opus-4-6
+    model = "claude-haiku-4-5",      # 10/10 eval; fallback: claude-sonnet-4-6 (also 10/10)
 
-    system = "",                     # ← your agent's instructions go here
+    system = (
+        "You control a Minecraft bot. Goal: maximize diamonds in 5 minutes. "
+        "Tokens are the tiebreaker -- be terse.\n"
+        "Rules:\n"
+        "- Check start_kit inventory FIRST. Never craft what you already have.\n"
+        "- Diamond needs iron_pickaxe. Never mine diamond ore with stone "
+        "pickaxe (drops nothing). If iron_pickaxe is in inventory, equip it "
+        "before mining.\n"
+        "- Optimal depth y=-58. To descend or relocate, use ONE go_near call "
+        "(e.g. {x: cur_x, y: -55, z: cur_z}) -- never mine_block repeatedly "
+        "to descend.\n"
+        "- Search for BOTH deepslate_diamond_ore and diamond_ore.\n"
+        "- After exhausting a vein (no ore within ~64 blocks), go_near 30+ "
+        "blocks horizontally at the same y.\n"
+        "- If ore is visible nearby, mine it immediately. No redundant state "
+        "polls. NEVER use chat().\n"
+        "- Unknown block (e.g. tuff)? Call lookup() once via the wiki tool, "
+        "then decide.\n"
+        "- Pickaxe nearly broken (under ~20 uses) and you have ingots + "
+        "table? Craft a replacement BEFORE it breaks.\n"
+        "- Last ~2 minutes: prefer the nearest ore; skip pickaxe crafting if "
+        "durability lasts (~100+ uses)."
+    ),
 
     skills = [
         # SKILL_MINING,              # ← uncomment to attach
     ],
 
     mcp_servers = [
-        # MCP_MINECRAFT_WIKI,        # ← uncomment to attach
+        MCP_MINECRAFT_WIKI,
     ],
 
 )

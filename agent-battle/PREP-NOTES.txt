@@ -1,0 +1,58 @@
+# Agent Battle prep notes (CwC Extended Tokyo, 2026-06-11 15:00-15:45)
+# Local prep done at home on 2026-06-11 morning. ASCII only.
+
+## Final config (my_agent.py)
+
+- model: claude-haiku-4-5 (primary, cheapest tokens)
+- skills: none attached (mining knowledge condensed into system prompt)
+- mcp_servers: MCP_MINECRAFT_WIKI attached, prompt tells agent to use lookup()
+- system: 10-rule terse prompt (see AGENT dict)
+
+## Eval results (harness/probes.py, 10 decision probes)
+
+- haiku-4-5  + final prompt: 10/10  (re-run after 2 transient timeouts: 10/10)
+- sonnet-4-6 + final prompt: 10/10
+- sonnet-4-6 + prompt WITHOUT explicit durability rule: 9/10
+  (failed durability: kept mining with nearly-broken pickaxe)
+- haiku-4-5  + prompt without durability rule: 10/10
+
+Lesson: the explicit rule "pickaxe under ~20 uses + have ingots/table ->
+craft replacement BEFORE it breaks" is what makes the prompt robust
+across models. Keep it.
+
+## Fallback plan at venue
+
+1. Run --eval first. If haiku passes 10/10 (or venue probes), keep haiku.
+2. If haiku makes decision mistakes on venue probes, flip model line to
+   claude-sonnet-4-6 (one line, already verified 10/10 at home).
+3. Venue probes/seed/URL may differ from home. Philosophy is stable:
+   token discipline + MC 1.18+ facts + lookup() nudge. Re-tune rules
+   per failed probe, one line at a time.
+
+## Venue-day commands (this Windows machine, git-bash via Claude Code)
+
+  git pull                  # picks up new .env.event if host changes it
+  export ANTHROPIC_API_KEY=$(python ~/.claude/scripts/secrets.py load anthropic-api-key-cwc)
+  export PARTICIPANT=kiyoaki MINECRAFT_EULA=accept
+  ./setup.sh                # ~25s warm; ends with "ready"
+  python3 my_agent.py --eval
+  python3 my_agent.py       # real run, watch http://localhost:8088/view
+
+If workshop hands out a different API key: copy it to clipboard, then
+  python ~/.claude/scripts/store-secret-clipboard.py anthropic-api-key-cwc
+(overwrites the stored one; commands above stay the same).
+
+## Environment notes (Windows 11, this machine)
+
+- Java: Microsoft OpenJDK 21 installed via winget on 2026-06-11
+  (C:\Program Files\Microsoft\jdk-21.0.11.10-hotspot). On machine PATH;
+  fresh terminals see it. The setup.sh stack runs fine under git-bash.
+- Python 3.14 global env. anthropic SDK upgraded 0.76.0 -> 0.109.1
+  (requirements.txt needs >=0.94.0 for client.beta.agents; setup.sh's
+  import check does NOT catch an old version -- if "Beta object has no
+  attribute agents" appears, run: python3 -m pip install -U -r requirements.txt).
+- No .venv was needed (pip is not externally-managed here).
+- prismarine-viewer patch applied by npm postinstall (viewer y<0 fix).
+- Teardown after practice: ./setup.sh --stop
+- CMA agent created in account: minecraft-kiyoaki (cached in .agent_cache.json;
+  rm .agent_cache.json if agent lookup hangs).
